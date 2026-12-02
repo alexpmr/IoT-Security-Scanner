@@ -1,0 +1,27 @@
+iotscan - versão portátil para Windows
+=======================================
+
+Não precisa instalar nada: o Python (3.13, oficial da Python Software Foundation)
+já vem dentro da pasta "python". Funciona no Windows 10 e 11 (64 bits).
+
+COMO USAR
+1. Extraia o .zip inteiro para uma pasta (ex. Área de Trabalho). Não rode de dentro do zip.
+2. Dê dois cliques em "1 - Escanear rede.bat".
+   O relatório abre no navegador e fica salvo na pasta "relatorios".
+3. Para testar senhas de fábrica, use "2 - Escanear e testar senhas padrao.bat".
+   Ele pergunta quais IPs você autoriza e pede para digitar SIM antes de tentar.
+
+AVISOS COMUNS
+* SmartScreen ("O Windows protegeu o computador"): clique em "Mais informações" e
+  "Executar assim mesmo". Os .bat não são assinados.
+* Firewall do Windows pode perguntar se o Python pode acessar a rede. Permita em
+  "Redes privadas" para a descoberta SSDP/mDNS funcionar.
+* Não precisa rodar como administrador.
+
+LINHA DE COMANDO
+Abra o Prompt nesta pasta e use iotscan.bat com as mesmas opções do README, ex.:
+  iotscan.bat -n 192.168.0.0/24 --html relatorio.html
+  iotscan.bat --hosts 192.168.0.40 --check-creds --authorized 192.168.0.40
+  iotscan.bat --help
+
+Use somente na sua própria rede.

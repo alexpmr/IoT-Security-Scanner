@@ -1,0 +1,80 @@
+# iotscan: protótipo de scanner de segurança IoT
+
+Ferramenta **defensiva** para auditar a sua própria rede doméstica ou de laboratório.
+Só a biblioteca padrão do Python 3.10+; nada para instalar.
+
+## O que ela faz
+
+1. **Descobre dispositivos** na faixa privada (ex. `192.168.0.0/24`):
+   sondagem TCP rápida, tabela ARP do sistema, SSDP/UPnP e mDNS/DNS-SD, DNS reverso.
+2. **Identifica o fabricante** pelo prefixo OUI do MAC (tabela embutida com marcas IoT
+   comuns; use `--oui-file oui.txt` com a lista do IEEE para cobertura total) e
+   detecta MAC aleatório.
+3. **Mapeia serviços**: varre ~20 portas típicas de IoT (Telnet, RTSP, MQTT, TR-069,
+   painéis web, DVR...), lê banners (`Server:`, realm de autenticação) e estima o
+   tipo de dispositivo (câmera, tomada inteligente, hub, mídia...).
+4. **Marca riscos**: cada porta aberta vira um achado com severidade e como corrigir.
+5. **Credenciais padrão (opcional)**: testa uma lista curta de senhas de fábrica
+   públicas em HTTP Basic, Telnet e FTP, e se o MQTT aceita conexão anônima.
+
+## Uso
+
+```bash
+cd iot-scanner
+python3 -m iotscan                         # detecta a sub-rede /24 e varre
+python3 -m iotscan -n 192.168.0.0/24 --html relatorio.html --json relatorio.json
+python3 -m iotscan --hosts 192.168.0.40 192.168.0.41     # só alguns IPs
+
+# Credenciais padrão: SÓ em hosts seus e explicitamente autorizados
+python3 -m iotscan -n 192.168.0.0/24 --check-creds --authorized 192.168.0.40 192.168.0.64/28
+```
+
+No Linux/macOS, rode antes um `ping` de broadcast ou deixe a varredura rodar uma vez
+para o ARP ficar completo; sem privilégios de root a ferramenta não envia ARP direto.
+
+## Travas de segurança
+
+* Recusa faixas públicas e redes maiores que /20.
+* `--check-creds` não roda sem `--authorized`; hosts fora da lista são pulados e listados.
+* Pede para digitar `SIM` antes de qualquer tentativa de login (`--yes` pula, para uso em script).
+* No máximo 8 tentativas por serviço, com 0,5 s entre elas.
+
+## Testes
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+
+Os testes sobem servidores falsos em `127.0.0.1` (câmera HTTP com `admin:admin`,
+Telnet com `root:root`, broker MQTT anônimo) e confirmam que o scanner os detecta.
+
+## Estrutura
+
+| Arquivo | Função |
+|---|---|
+| `iotscan/discovery.py` | varredura, ARP, SSDP, mDNS |
+| `iotscan/oui.py` | fabricante pelo MAC |
+| `iotscan/ports.py` | portas, banners, tipo de dispositivo |
+| `iotscan/creds.py` | verificação opcional de credenciais padrão |
+| `iotscan/report.py` | tabela, JSON e HTML |
+| `iotscan/cli.py` | linha de comando |
+
+## Próximos passos sugeridos
+
+* Portas UDP (CoAP 5683, SNMP 161 com community `public`).
+* Ler o XML de descrição UPnP (`LOCATION`) para modelo e versão de firmware.
+* Cruzar banner/firmware com CVEs conhecidas (NVD).
+* Modo contínuo que avisa quando um dispositivo novo aparece na rede.
+
+## Versão portátil para Windows
+
+`python3 tools/build_windows.py` gera `dist/iotscan-windows-x64.zip`: Python 3.13 oficial
+(pacote NuGet da Python Software Foundation) + o iotscan + atalhos `.bat`. Basta extrair
+e dar dois cliques em `1 - Escanear rede.bat`. Veja `windows/LEIA-ME.txt`.
+
+### iotscan.exe (arquivo único)
+
+`iotscan.exe` roda sem instalar nada. Com dois cliques mostra um menu (escanear /
+escanear e testar senhas) e salva os relatórios na pasta `relatorios` ao lado do .exe.
+No Prompt aceita as mesmas opções: `iotscan.exe -n 192.168.0.0/24 --html r.html`.
+Para gerar de novo no Windows: `tools\build_exe.bat` (PyInstaller).
