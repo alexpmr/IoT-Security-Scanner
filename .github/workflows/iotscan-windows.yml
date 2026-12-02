@@ -1,0 +1,40 @@
+name: iotscan Windows exe
+
+on:
+  push:
+    paths: ["iot-scanner/**", ".github/workflows/iotscan-windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: iot-scanner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Testes
+        run: python -m unittest discover -s tests -t . -v
+      - name: Gerar iotscan.exe e iotscan-gui.exe
+        shell: cmd
+        run: tools\build_exe.bat
+      - name: Conferir que os .exe abrem
+        shell: pwsh
+        run: |
+          .\dist\iotscan.exe --version
+          $p = Start-Process .\dist\iotscan-gui.exe -PassThru
+          Start-Sleep -Seconds 8
+          if ($p.HasExited) { throw "iotscan-gui.exe fechou sozinho (código $($p.ExitCode))" }
+          Stop-Process -Id $p.Id
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iotscan-windows-exe
+          path: |
+            iot-scanner/dist/iotscan.exe
+            iot-scanner/dist/iotscan-gui.exe

@@ -6,7 +6,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from iotscan import creds, discovery, ports, report
+from iotscan import creds, discovery, ports, report, scan
 from iotscan.discovery import Device
 from iotscan.oui import VendorLookup, normalize_mac
 from iotscan.ports import PortResult
@@ -184,6 +184,55 @@ class TestIntegration(unittest.TestCase):
         meta = {"network": "127.0.0.1/32", "finished": "agora", "creds_checked": False}
         self.assertIn("crítica", report.to_html([d], meta))
         self.assertIn('"risk": "crítica"', report.to_json([d], meta))
+
+    def test_run_scan_needs_confirmation(self):
+        extra = {self.http_port: ("http", "média", "Painel web"),
+                 self.mq_port: ("mqtt", "alta", "MQTT")}
+        ports.IOT_PORTS.update(extra)
+        try:
+            kwargs = dict(hosts=["127.0.0.1"], port_list=list(extra), banners=False,
+                          check_creds=True, authorized=["127.0.0.1"], log=lambda m: None)
+            asked = []
+            devs, meta = scan.run_scan(confirm=lambda ips: asked.append(ips) or False, **kwargs)
+            self.assertEqual(asked, [["127.0.0.1"]])
+            self.assertFalse(meta["creds_checked"])
+            self.assertNotIn("crítica", [f["severity"] for f in devs[0].findings])
+            devs, meta = scan.run_scan(confirm=lambda ips: True, **kwargs)
+            self.assertTrue(meta["creds_checked"])
+            titles = " | ".join(f["title"] for f in devs[0].findings)
+            self.assertIn("http: usuário 'admin'", titles)
+            self.assertIn("MQTT aceita conexão anônima", titles)
+        finally:
+            for port in extra:
+                ports.IOT_PORTS.pop(port, None)
+
+    def test_run_scan_rules(self):
+        with self.assertRaises(ValueError):
+            scan.run_scan(network="8.8.8.0/24", log=lambda m: None)
+        with self.assertRaises(ValueError):
+            scan.run_scan(hosts=["127.0.0.1"], check_creds=True, log=lambda m: None)
+
+
+try:
+    from iotscan import gui
+except ImportError:  # Python sem tkinter
+    gui = None
+
+
+@unittest.skipIf(gui is None, "tkinter indisponível")
+class TestGuiHelpers(unittest.TestCase):
+    def test_parse_authorized(self):
+        self.assertEqual(gui.parse_authorized("192.168.0.40, 192.168.0.64/28"),
+                         ["192.168.0.40", "192.168.0.64/28"])
+        with self.assertRaises(ValueError):
+            gui.parse_authorized("8.8.8.8")
+        with self.assertRaises(ValueError):
+            gui.parse_authorized("camera")
+
+    def test_summarize(self):
+        a, b = Device(ip="192.168.0.2"), Device(ip="192.168.0.3")
+        a.findings = [{"severity": "crítica", "title": "", "fix": ""}]
+        self.assertEqual(gui.summarize([a, b]), "2 dispositivos: 1 crítico, 1 ok")
 
 
 if __name__ == "__main__":
