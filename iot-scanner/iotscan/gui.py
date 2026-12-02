@@ -103,7 +103,9 @@ class App:
         top = ttk.Frame(self.root, padding=(14, 12, 14, 6))
         top.pack(fill="x")
         ttk.Label(top, text="Scanner de segurança IoT", style="Head.TLabel").grid(
-            row=0, column=0, columnspan=4, sticky="w")
+            row=0, column=0, columnspan=3, sticky="w")
+        ttk.Button(top, text="♥ Apoie o projeto", command=self.open_support).grid(
+            row=0, column=3, sticky="e")
         ttk.Label(top, text="Encontra os aparelhos da sua rede e aponta serviços inseguros "
                             "e senhas de fábrica.").grid(row=1, column=0, columnspan=4,
                                                          sticky="w", pady=(0, 10))
@@ -343,6 +345,15 @@ class App:
             chunks.append(("Identificação dos serviços\n", "h"))
             chunks += [(f"  {p.port}/{p.service}: {p.banner}\n", "muted") for p in banners]
         self._write(self.details, *chunks)
+
+    def open_support(self) -> None:
+        """Tela "Apoie o projeto". Só abre por clique; uma falha dela nunca afeta o scanner."""
+        try:
+            from .support_gui import open_support
+            open_support(self.root)
+        except Exception:  # ex.: biblioteca ausente; o resto do programa segue normal
+            messagebox.showinfo("Apoie o projeto", "Contribuições temporariamente indisponíveis. "
+                                "As demais funcionalidades permanecem operacionais.", parent=self.root)
 
     def _open_report(self) -> None:
         if self.last_html and self.last_html.exists():

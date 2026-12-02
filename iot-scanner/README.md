@@ -1,7 +1,8 @@
 # iotscan: protótipo de scanner de segurança IoT
 
 Ferramenta **defensiva** para auditar a sua própria rede doméstica ou de laboratório.
-Só a biblioteca padrão do Python 3.10+; nada para instalar.
+O scanner usa só a biblioteca padrão do Python 3.10+. A tela ♥ Apoie o projeto da
+interface gráfica usa `cryptography` e `segno` (`pip install -r requirements.txt`).
 
 ## O que ela faz
 
@@ -46,6 +47,15 @@ No Windows, use o `iotscan-gui.exe` (veja abaixo).
 
 ![Interface gráfica com dados de exemplo](docs/interface-grafica.png)
 
+### ♥ Apoie o projeto
+
+O botão **♥ Apoie o projeto**, no alto da janela, abre a tela de contribuição voluntária
+(Pix, Buy Me a Coffee e GitHub Sponsors). O scanner é e continua 100% gratuito, sem
+publicidade e sem nenhuma função reservada a quem contribui. Nada é consultado na internet
+até você abrir essa tela, e só aparecem meios de uma configuração assinada pelo mantenedor.
+O código Pix e o QR Code são gerados no seu computador; confira sempre o nome do beneficiário
+no aplicativo do seu banco. Detalhes em [`docs/support/README.md`](docs/support/README.md).
+
 ## Travas de segurança
 
 * Recusa faixas públicas e redes maiores que /20.
@@ -57,6 +67,7 @@ No Windows, use o `iotscan-gui.exe` (veja abaixo).
 ## Testes
 
 ```bash
+pip install -r requirements.txt   # só para os testes da tela Apoie o projeto
 python3 -m unittest discover -s tests -t .
 ```
 
@@ -75,6 +86,7 @@ Telnet com `root:root`, broker MQTT anônimo) e confirmam que o scanner os detec
 | `iotscan/scan.py` | orquestra a varredura (usado pela linha de comando e pela janela) |
 | `iotscan/cli.py` | linha de comando |
 | `iotscan/gui.py` | interface gráfica (tkinter) |
+| `iotscan/support/`, `iotscan/support_gui.py` | tela ♥ Apoie o projeto (PT2VHF Support) |
 
 ## Próximos passos sugeridos
 

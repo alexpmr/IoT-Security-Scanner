@@ -4,8 +4,9 @@ Ferramentas defensivas para auditar a segurança de dispositivos e redes IoT da 
 
 | Pasta | O que é |
 |---|---|
-| [`iot-scanner/`](iot-scanner/) | `iotscan`: scanner da rede local (descoberta, fabricante, portas, senhas de fábrica opcionais). Python 3.10+, só biblioteca padrão. Inclui o build portátil para Windows. |
+| [`iot-scanner/`](iot-scanner/) | `iotscan`: scanner da rede local (descoberta, fabricante, portas, senhas de fábrica opcionais). Python 3.10+, só biblioteca padrão no scanner (a tela ♥ Apoie o projeto usa `cryptography` e `segno`). Inclui o build portátil para Windows. |
 | [`zigbee-auditor/`](zigbee-auditor/) | Add-on do Home Assistant que audita a rede Zigbee via Zigbee2MQTT. |
+| [`BACKLOG.md`](BACKLOG.md) | Backlog do projeto. |
 | [`graphify-out/`](graphify-out/) | Mapa do código gerado pelo [graphify](https://pypi.org/project/graphifyy/): `graph.html` (grafo interativo), `GRAPH_REPORT.md` (resumo) e `graph.json`. |
 
 ## Testes
