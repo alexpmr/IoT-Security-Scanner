@@ -32,11 +32,26 @@ python3 -m iotscan -n 192.168.0.0/24 --check-creds --authorized 192.168.0.40 192
 No Linux/macOS, rode antes um `ping` de broadcast ou deixe a varredura rodar uma vez
 para o ARP ficar completo; sem privilégios de root a ferramenta não envia ARP direto.
 
+## Interface gráfica
+
+```bash
+python3 -m iotscan.gui        # precisa do tkinter (já vem no Python do python.org)
+```
+
+Uma janela com o campo da rede (já preenchido com a sua sub-rede), o botão **Escanear**,
+a opção de testar senhas de fábrica só nos IPs digitados, a lista de dispositivos colorida
+por risco e, embaixo, o que corrigir em cada um. O relatório HTML/JSON é salvo na pasta
+`relatorios` (ao lado do .exe) e abre no navegador com um clique.
+No Windows, use o `iotscan-gui.exe` (veja abaixo).
+
+![Interface gráfica com dados de exemplo](docs/interface-grafica.png)
+
 ## Travas de segurança
 
 * Recusa faixas públicas e redes maiores que /20.
 * `--check-creds` não roda sem `--authorized`; hosts fora da lista são pulados e listados.
 * Pede para digitar `SIM` antes de qualquer tentativa de login (`--yes` pula, para uso em script).
+  Na interface gráfica, mostra os IPs e pede confirmação (o padrão é "Não").
 * No máximo 8 tentativas por serviço, com 0,5 s entre elas.
 
 ## Testes
@@ -57,7 +72,9 @@ Telnet com `root:root`, broker MQTT anônimo) e confirmam que o scanner os detec
 | `iotscan/ports.py` | portas, banners, tipo de dispositivo |
 | `iotscan/creds.py` | verificação opcional de credenciais padrão |
 | `iotscan/report.py` | tabela, JSON e HTML |
+| `iotscan/scan.py` | orquestra a varredura (usado pela linha de comando e pela janela) |
 | `iotscan/cli.py` | linha de comando |
+| `iotscan/gui.py` | interface gráfica (tkinter) |
 
 ## Próximos passos sugeridos
 
@@ -78,3 +95,11 @@ e dar dois cliques em `1 - Escanear rede.bat`. Veja `windows/LEIA-ME.txt`.
 escanear e testar senhas) e salva os relatórios na pasta `relatorios` ao lado do .exe.
 No Prompt aceita as mesmas opções: `iotscan.exe -n 192.168.0.0/24 --html r.html`.
 Para gerar de novo no Windows: `tools\build_exe.bat` (PyInstaller).
+
+### iotscan-gui.exe (janela)
+
+Mesmo scanner, em uma janela: dois cliques, confira a rede e clique em **Escanear**.
+`tools\build_exe.bat` gera os dois .exe. O GitHub Actions
+(`.github/workflows/iotscan-windows.yml`) roda os testes no Windows e gera
+`iotscan.exe` e `iotscan-gui.exe` a cada push; baixe em *Actions > iotscan Windows exe >
+Artifacts*.

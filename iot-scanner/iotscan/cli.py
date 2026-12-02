@@ -7,8 +7,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-from . import __version__, creds, discovery, ports, report
-from .oui import VendorLookup, load_oui_file
+from . import __version__, report, scan
 
 AVISO = """\
 AVISO: a verificação de credenciais padrão tenta fazer login nos dispositivos
@@ -67,59 +66,22 @@ def main(argv=None) -> int:
         log("Erro: --check-creds exige --authorized com os IPs/CIDRs que você autoriza.")
         return 2
 
+    def confirm(ips):
+        return args.yes or (sys.stdin.isatty() and
+                            input(AVISO.format(hosts=", ".join(ips))).strip().upper() == "SIM")
+
     try:
-        for h in args.hosts or []:
-            discovery.ensure_private(h + "/32")
-        net = None if args.hosts else discovery.ensure_private(
-            args.network or discovery.guess_local_network())
+        ordered, meta = scan.run_scan(
+            network=args.network, hosts=args.hosts,
+            port_list=[int(p) for p in args.ports.split(",")] if args.ports else None,
+            timeout=args.timeout, multicast=not args.no_multicast,
+            banners=not args.no_banners, oui_file=args.oui_file,
+            check_creds=args.check_creds, authorized=args.authorized,
+            confirm=confirm, log=log)
     except ValueError as e:
         log(f"Erro: {e}")
         return 2
 
-    started = report.now()
-    if args.hosts:
-        devices = {h: discovery.Device(ip=h, sources={"manual"}) for h in args.hosts}
-        for ip, mac in discovery.read_arp_table().items():
-            if ip in devices:
-                devices[ip].mac = mac
-    else:
-        devices = discovery.discover(str(net), timeout=args.timeout,
-                                     multicast=not args.no_multicast, log=log)
-    log(f"[*] {len(devices)} dispositivo(s) encontrado(s).")
-
-    vendors = VendorLookup(load_oui_file(args.oui_file) if args.oui_file else None)
-    port_list = [int(p) for p in args.ports.split(",")] if args.ports else None
-
-    for d in devices.values():
-        d.vendor = vendors.lookup(d.mac)
-        log(f"[*] Portas em {d.ip}...")
-        d.open_ports = ports.scan_host(d.ip, port_list, banners=not args.no_banners)
-        d.device_type = ports.guess_device_type(d.vendor, d.open_ports, d.upnp, d.mdns_services)
-
-    if args.check_creds:
-        targets = [d for d in devices.values()
-                   if creds.is_authorized(d.ip, args.authorized) and d.open_ports]
-        skipped = [d.ip for d in devices.values()
-                   if not creds.is_authorized(d.ip, args.authorized)]
-        if skipped:
-            log(f"[i] Fora da autorização (sem teste de login): {', '.join(skipped)}")
-        if targets:
-            ok = args.yes or (sys.stdin.isatty() and
-                              input(AVISO.format(hosts=", ".join(d.ip for d in targets)))
-                              .strip().upper() == "SIM")
-            if not ok:
-                log("[i] Verificação de credenciais cancelada.")
-            else:
-                for d in targets:
-                    log(f"[*] Credenciais padrão em {d.ip}...")
-                    d.findings.extend(creds.audit_device(d, log=log))
-
-    for d in devices.values():
-        report.build_findings(d)
-
-    meta = {"network": ", ".join(args.hosts) if args.hosts else str(net), "started": started, "finished": report.now(),
-            "creds_checked": bool(args.check_creds), "version": __version__}
-    ordered = list(devices.values())
     report.print_table(ordered)
     if args.report_dir:
         folder = Path(args.report_dir)
