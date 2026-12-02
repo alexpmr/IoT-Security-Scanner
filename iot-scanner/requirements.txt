@@ -1,0 +1,6 @@
+# O scanner (descoberta, portas, senhas, relatórios e linha de comando) usa só a biblioteca padrão.
+# As duas dependências abaixo são só da tela "Apoie o projeto" (iotscan/support, iotscan/support_gui.py).
+# Verificação Ed25519 da configuração assinada (PyCA, Apache-2.0/BSD).
+cryptography>=42
+# QR Code do Pix gerado no aparelho (Python puro, sem dependências, BSD-3).
+segno>=1.6,<2
